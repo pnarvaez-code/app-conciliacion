@@ -5,7 +5,7 @@ Aplicacion del servicio CONCILIADOR (FastAPI): la herramienta del auditor.
 
 Pantallas (todas requieren sesion, salvo el ingreso):
   /                 Panel: estado general y accesos
-  /ingresos      Subir los archivos de la empresa y del banco, verificar sellos
+  /recepciones      Subir los archivos de la empresa y del banco, verificar sellos
   /conciliacion     Ejecutar la conciliacion y ver el informe con las diferencias
   /cadena           Copia local de la cadena y sincronizacion con los pares
   /visor            Panel en vivo (se actualiza solo)
@@ -33,17 +33,7 @@ from app import (alertas, auditoria, cadena, conciliacion, config, db, internos,
 
 BASE = Path(__file__).resolve().parent
 app = FastAPI(title="Servicio CONCILIADOR - herramienta del auditor")
-class ArchivosEstaticos(StaticFiles):
-    """Permite reutilizar CSS, imágenes y scripts durante cinco minutos."""
-
-    async def get_response(self, path, scope):
-        response = await super().get_response(path, scope)
-        if response.status_code in (200, 304):
-            response.headers.setdefault("Cache-Control", "public, max-age=300")
-        return response
-
-
-app.mount("/estaticos", ArchivosEstaticos(directory=str(BASE / "estaticos")),
+app.mount("/estaticos", StaticFiles(directory=str(BASE / "estaticos")),
           name="estaticos")
 plantillas = Jinja2Templates(directory=str(BASE / "plantillas"))
 plantillas.env.globals["logo_oficial"] = (BASE / "estaticos" / "conciliachain.jpg").is_file()
@@ -150,20 +140,14 @@ def panel(request: Request):
 
 # ----------------------------------------------------------- recepciones
 
-@app.get("/recepciones", include_in_schema=False)
-def redirigir_recepciones(request: Request):
-    return RedirectResponse(request.url.replace(path="/ingresos"), status_code=308)
-
-
-@app.get("/ingresos", response_class=HTMLResponse)
+@app.get("/recepciones", response_class=HTMLResponse)
 def ver_recepciones(request: Request):
     usuario = _exigir_usuario(request)
     return plantillas.TemplateResponse(request, "recepciones.html", _contexto(
         request, usuario, recepciones=recepciones.listar()))
 
 
-@app.post("/recepciones", include_in_schema=False)
-@app.post("/ingresos")
+@app.post("/recepciones")
 async def subir_recepcion(request: Request, origen: str = Form(...),
                           archivo: UploadFile = File(...)):
     usuario = _exigir_usuario(request)
@@ -194,12 +178,11 @@ async def subir_recepcion(request: Request, origen: str = Form(...),
             seguridad.ip_de(request))
         aviso = "No se pudo recibir el archivo: %s" % error
     from urllib.parse import quote_plus
-    return RedirectResponse("/ingresos?aviso=%s" % quote_plus(aviso),
+    return RedirectResponse("/recepciones?aviso=%s" % quote_plus(aviso),
                             status_code=303)
 
 
-@app.post("/recepciones/obtener", include_in_schema=False)
-@app.post("/ingresos/obtener")
+@app.post("/recepciones/obtener")
 def obtener_recepcion(request: Request, origen: str = Form(...)):
     """Recibe el último archivo emitido desde la API interna de cada parte."""
     usuario = _exigir_usuario(request)
@@ -223,12 +206,11 @@ def obtener_recepcion(request: Request, origen: str = Form(...)):
     except ValueError as error:
         aviso = "No se pudo obtener el archivo: %s" % error
     from urllib.parse import quote_plus
-    return RedirectResponse("/ingresos?aviso=%s" % quote_plus(aviso),
+    return RedirectResponse("/recepciones?aviso=%s" % quote_plus(aviso),
                             status_code=303)
 
 
-@app.post("/recepciones/{recepcion_id}/eliminar", include_in_schema=False)
-@app.post("/ingresos/{recepcion_id}/eliminar")
+@app.post("/recepciones/{recepcion_id}/eliminar")
 def eliminar_recepcion(request: Request, recepcion_id: int):
     usuario = _exigir_usuario(request)
     try:
@@ -237,7 +219,7 @@ def eliminar_recepcion(request: Request, recepcion_id: int):
         aviso = "Recepcion duplicada eliminada: %s" % recepcion["nombre"]
     except (ValueError, RuntimeError) as error:
         aviso = "No se pudo eliminar la recepcion: %s" % error
-    return RedirectResponse("/ingresos?aviso=%s" % aviso.replace(" ", "+"),
+    return RedirectResponse("/recepciones?aviso=%s" % aviso.replace(" ", "+"),
                             status_code=303)
 
 
@@ -574,16 +556,14 @@ def ver_reporte(request: Request):
 
 
 @app.get("/reporte/pdf")
-def descargar_reporte(request: Request, vista_previa: bool = False):
+def descargar_reporte(request: Request):
     usuario = _exigir_usuario(request)
     auditoria.registrar(usuario["id"], "generar_reporte", "reportes", None,
                         {"formato": "pdf"}, seguridad.ip_de(request))
     contenido = reporte.generar(usuario)
-    disposicion = "inline" if vista_previa else "attachment"
     return Response(
         content=contenido, media_type="application/pdf",
-        headers={"Content-Disposition": f"{disposicion}; filename=reporte-conciliador.pdf",
-                 "Cache-Control": "private, no-store"})
+        headers={"Content-Disposition": "attachment; filename=reporte-conciliador.pdf"})
 
 
 @app.get("/reset", response_class=HTMLResponse)

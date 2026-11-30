@@ -11,8 +11,9 @@ Se usa la misma funcion de alta que la pantalla, asi que quedan con las
 mismas validaciones, el mismo estado y el registro en auditoria con el
 usuario responsable.
 
-Las referencias no vacías que ya existen se omiten. Las referencias vacías se
-conservan para que el conciliador pueda aplicar los cruces por monto y fecha.
+Se permiten referencias repetidas (por ejemplo, varias ventas en efectivo
+asociadas a una misma boleta de deposito para conciliacion agrupada N:1). Las
+referencias vacias se conservan para cruces por monto y fecha.
 """
 import csv
 import io
@@ -22,7 +23,6 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 
 from app import db
-from app.nucleo import sellos
 
 
 MAX_FILAS = 10000
@@ -126,11 +126,10 @@ def importar_filas(filas, usuario_id, archivo):
                 referencia = fila["referencia"]
                 cursor.execute(
                     "INSERT INTO movimientos (fecha, monto, referencia,"
-                    " descripcion, creado_por, huella_importada) VALUES (%s, %s, %s, %s, %s, %s)"
-                    " ON CONFLICT (referencia) WHERE referencia <> ''"
-                    " DO NOTHING RETURNING id",
+                    " descripcion, creado_por) VALUES (%s, %s, %s, %s, %s)"
+                    " RETURNING id",
                     (fila["fecha"], fila["monto"], referencia,
-                     fila["descripcion"], usuario_id, sellos.huella_movimiento(fila)))
+                     fila["descripcion"], usuario_id))
                 if cursor.fetchone():
                     creados += 1
                 else:

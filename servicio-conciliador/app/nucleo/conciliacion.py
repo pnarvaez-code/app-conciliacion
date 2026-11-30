@@ -5,7 +5,9 @@ Motor de conciliacion (funciones puras, sin base de datos).
 
 Cruza los movimientos de la empresa con los del banco en tres niveles:
 
-  Nivel 1: la referencia (comprobante) coincide en ambos lados.
+  Nivel 1: la referencia (comprobante) coincide en ambos lados (cruce 1:1 o
+           cruce agrupado N:1 cuando varias ventas comparten una misma boleta
+           de deposito cuya suma coincide exactamente con el deposito bancario).
   Nivel 2: mismo monto y fechas a no mas de 3 dias.
   Nivel 3: la descripcion comparte palabras y el monto difiere menos del 5 %.
 
@@ -65,9 +67,13 @@ def _nivel3(empresa, banco):
             abs(empresa["monto"] - banco["monto"]) <= abs(empresa["monto"]) * 0.05)
 
 
+def _referencia_normalizada(movimiento):
+    return (movimiento.get("referencia") or "").strip().upper()
+
+
 def _referencia_igual(empresa, banco):
-    referencia = (empresa.get("referencia") or "").strip().upper()
-    return referencia and referencia == (banco.get("referencia") or "").strip().upper()
+    referencia = _referencia_normalizada(empresa)
+    return referencia and referencia == _referencia_normalizada(banco)
 
 
 def _referencias_aproximables(empresa, banco):
@@ -97,6 +103,42 @@ def _agregar_pares(empresa, banco, usados, con_par, pares, nivel, coincide):
                 break
 
 
+def _agregar_pares_agrupados_n1(empresa, banco, usados, con_par, pares):
+    """Cruce agrupado N:1 por referencia exacta (Nivel 1).
+
+    Cuando N >= 2 movimientos pendientes de la empresa comparten la misma
+    referencia no vacia (por ejemplo, 5 ventas en efectivo depositadas con
+    una misma boleta) y la suma exacta de sus montos iguala a un movimiento
+    bancario pendiente con esa misma referencia, se concilian en bloque.
+    Si la suma no coincide exactamente, no se fuerza el cruce y quedan como
+    pendientes para revision del auditor.
+    """
+    por_referencia = {}
+    for i, movimiento_empresa in enumerate(empresa):
+        if con_par[i]:
+            continue
+        referencia = _referencia_normalizada(movimiento_empresa)
+        if referencia:
+            por_referencia.setdefault(referencia, []).append(i)
+
+    for j, movimiento_banco in enumerate(banco):
+        if j in usados:
+            continue
+        referencia = _referencia_normalizada(movimiento_banco)
+        if not referencia:
+            continue
+        indices = por_referencia.get(referencia)
+        if not indices or len(indices) < 2:
+            continue
+        if any(con_par[i] for i in indices):
+            continue
+        if sum(empresa[i]["monto"] for i in indices) == movimiento_banco["monto"]:
+            for i in indices:
+                pares.append((empresa[i], movimiento_banco, 1))
+                con_par[i] = True
+            usados.add(j)
+
+
 def conciliar(empresa, banco):
     """Devuelve (pares, pendientes_empresa, pendientes_banco)."""
     usados = set()
@@ -104,6 +146,7 @@ def conciliar(empresa, banco):
     con_par = [False] * len(empresa)
     _agregar_pares(empresa, banco, usados, con_par, pares, 1,
                    lambda e, b: _referencia_igual(e, b) and e["monto"] == b["monto"])
+    _agregar_pares_agrupados_n1(empresa, banco, usados, con_par, pares)
     _agregar_pares(empresa, banco, usados, con_par, pares, 2,
                    lambda e, b: _referencias_aproximables(e, b) and
                    e["monto"] == b["monto"] and

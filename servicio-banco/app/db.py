@@ -23,15 +23,11 @@ from app import config
 
 def conectar():
     conexion = psycopg.connect(config.base_datos(), row_factory=dict_row)
-    try:
-        with conexion.cursor() as cursor:
-            esquema = sql.Identifier(config.esquema())
-            cursor.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(esquema))
-            # Un pool por transacción puede cambiar de servidor al hacer commit.
-            cursor.execute(sql.SQL("SET LOCAL search_path TO {}, public").format(esquema))
-    except Exception:
-        conexion.close()
-        raise
+    with conexion.cursor() as cursor:
+        esquema = sql.Identifier(config.esquema())
+        cursor.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(esquema))
+        cursor.execute(sql.SQL("SET search_path TO {}, public").format(esquema))
+    conexion.commit()
     return conexion
 
 
@@ -81,8 +77,6 @@ def asegurar_indices():
     """Crea invariantes de concurrencia también en bases ya existentes."""
     with conectar() as conexion:
         with conexion.cursor() as cursor:
-            cursor.execute("ALTER TABLE bloques ADD COLUMN IF NOT EXISTS huellas_importadas JSONB")
-            cursor.execute("ALTER TABLE movimientos ADD COLUMN IF NOT EXISTS huella_importada TEXT")
             cursor.execute(
                 "ALTER TABLE bloques DROP CONSTRAINT IF EXISTS bloques_emitido_por_fkey")
             cursor.execute(

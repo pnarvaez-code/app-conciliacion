@@ -17,11 +17,9 @@
 </section>
 <section class="tarjeta">
   {% if puede_ejecutar %}
-  {% if usuario.rol in ('administrador', 'operador') %}
-<form method="post" action="/conciliacion">
+  <form method="post" action="/conciliacion">
     <button type="submit">Ejecutar conciliacion</button>
   </form>
-{% endif %}
   <p class="tenue">Se usan una sola vez las ultimas recepciones intactas de cada parte: los
   archivos alterados quedan fuera. Los pendientes se clasifican por tipo de
   diferencia para el informe.</p>
@@ -203,7 +201,7 @@
       <td>
         <span class="etiqueta {{ 'baja' if p.nivel == 1 else
           ('media' if p.nivel == 2 else 'alta') }}">Cruce {{ p.nivel }}</span>
-        <small class="leyenda-cruce">{{ 'Referencia exacta' if p.nivel == 1 else
+        <small class="leyenda-cruce">{{ ('Referencia exacta (N:1)' if p.movimiento_empresa.monto != p.movimiento_banco.monto else 'Referencia exacta') if p.nivel == 1 else
           ('Monto y fecha cercana' if p.nivel == 2 else
            'Descripcion y monto aproximado') }}</small>
       </td>
@@ -265,6 +263,6 @@
 </section>
 {% else %}
 <section class="tarjeta"><p class="tenue">Todavia no se ejecuto ninguna
-conciliacion. Primero reciba los archivos en Ingresos.</p></section>
+conciliacion. Primero reciba los archivos en Recepciones.</p></section>
 {% endif %}
 {% endblock %}

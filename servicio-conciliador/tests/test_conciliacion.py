@@ -23,6 +23,34 @@ def main():
     assert len(pares) == 1 and pares[0][2] == 1 and not pend_e and not pend_b
     print("Nivel 1 (referencia exacta): correcto")
 
+    # Nivel 1 agrupado N:1: 5 ventas en efectivo de Gs. 100.000 con misma
+    # boleta de deposito (DEP-EF-001) contra 1 deposito bancario de Gs. 500.000.
+    empresa_n1 = [
+        _movimiento("2026-11-30", 100000, "DEP-EF-001", "VENTA EFECTIVO MOSTRADOR 01"),
+        _movimiento("2026-11-30", 100000, "DEP-EF-001", "VENTA EFECTIVO MOSTRADOR 02"),
+        _movimiento("2026-11-30", 100000, "DEP-EF-001", "VENTA EFECTIVO MOSTRADOR 03"),
+        _movimiento("2026-11-30", 100000, "DEP-EF-001", "VENTA EFECTIVO MOSTRADOR 04"),
+        _movimiento("2026-11-30", 100000, "DEP-EF-001", "VENTA EFECTIVO MOSTRADOR 05"),
+    ]
+    banco_n1 = [
+        _movimiento("2026-11-30", 500000, "DEP-EF-001", "DEPOSITO EFECTIVO CONSOLIDADO"),
+    ]
+    pares, pend_e, pend_b = conciliacion.conciliar(empresa_n1, banco_n1)
+    assert len(pares) == 5 and all(p[2] == 1 for p in pares)
+    assert not pend_e and not pend_b
+    print("Nivel 1 agrupado N:1 (5 x 100.000 = 500.000): correcto")
+
+    # Nivel 1 agrupado N:1 con suma distinta: NO debe forzarse el cruce
+    # (ej. se depositaron Gs. 400.000 en lugar de Gs. 500.000).
+    banco_n1_incompleto = [
+        _movimiento("2026-11-30", 400000, "DEP-EF-001", "DEPOSITO EFECTIVO INCOMPLETO"),
+    ]
+    pares, pend_e, pend_b = conciliacion.conciliar(empresa_n1, banco_n1_incompleto)
+    assert not pares and len(pend_e) == 5 and len(pend_b) == 1
+    tipo, _ = conciliacion.clasificar_pendiente(pend_e[0], banco_n1_incompleto)
+    assert tipo == "referencia_distinta"
+    print("Nivel 1 agrupado N:1 con diferencia de suma: rechazado y marcado como pendiente")
+
     # Nivel 2: mismo monto, fechas a un dia.
     empresa = [_movimiento("2026-09-01", 745000, "", "VENTA EFECTIVO")]
     banco = [_movimiento("2026-09-02", 745000, "", "DEPOSITO EFECTIVO")]
