@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ servicio }} - sistema de conciliacion</title>
+<link rel="stylesheet" href="/estaticos/estilos.css?v=20261114-1">
+<link rel="stylesheet" href="/estaticos/marca.css">
+</head>
+<body>
+<nav class="barra">
+  <a class="marca" href="/">{% if logo_oficial %}<img class="marca-emblema" src="/estaticos/conciliachain.jpg" alt="ConciliaChain" width="38" height="38">{% endif %}<span><b>{{ servicio }}</b><small>Control de conciliación</small></span></a>
+  <div class="nav-enlaces">
+    <a class="{{ 'activo' if request.url.path == '/' else '' }}" href="/">Panel</a>
+    <a class="{{ 'activo' if request.url.path == '/recepciones' else '' }}" href="/recepciones">Recepciones</a>
+    <a class="{{ 'activo' if request.url.path == '/conciliacion' else '' }}" href="/conciliacion">Conciliación</a>
+    <a class="{{ 'activo' if request.url.path == '/cadena' else '' }}" href="/cadena">Cadena</a>
+    <a class="{{ 'activo' if request.url.path == '/visor' else '' }}" href="/visor">Visor</a>
+    {% if usuario.rol == 'administrador' %}<a class="{{ 'activo' if request.url.path == '/usuarios' else '' }}" href="/usuarios">Usuarios</a>{% endif %}
+    <a class="{{ 'activo' if request.url.path == '/alertas' else '' }}" href="/alertas">Alertas{% if alertas_nuevas %} <em>{{ alertas_nuevas }}</em>{% endif %}</a>
+    <a class="{{ 'activo' if request.url.path == '/auditoria' else '' }}" href="/auditoria">Auditoría</a>
+    <a class="{{ 'activo' if request.url.path == '/conexion' else '' }}" href="/conexion">Conexión</a>
+  </div>
+  <div class="nav-acciones"><a class="boton-reporte" href="/reporte">Reporte</a>{% if usuario.rol == 'administrador' %}<a class="boton-reset" href="/reset">Reset</a>{% endif %}<span class="salir"><a href="/salir">{{ usuario.email }} · Salir</a></span></div>
+</nav>
+<main>
+{% if request.query_params.get('aviso') %}
+  <div class="aviso">{{ request.query_params.get('aviso') }}</div>
+{% endif %}
+{% block contenido %}{% endblock %}
+</main>
+<script>
+document.querySelectorAll("form[data-carga-archivo]").forEach(function (formulario) {
+  formulario.addEventListener("submit", function (evento) {
+    var archivo = formulario.querySelector('input[type="file"]');
+    if (archivo && archivo.files.length && archivo.files[0].size > 5 * 1024 * 1024) {
+      evento.preventDefault(); window.alert("El archivo supera el máximo de 5 MB."); return;
+    }
+    var boton = formulario.querySelector('button[type="submit"]');
+    if (boton) { boton.disabled = true; boton.textContent = "Verificando archivo…"; }
+  });
+});
+</script>
+<script src="/estaticos/actividad.js?v=20261118"></script>
+</body>
+</html>

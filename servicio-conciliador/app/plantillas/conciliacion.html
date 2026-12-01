@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Conciliacion</h2>
+<section class="tarjeta">
+  <h3>Filtrar resultados por lote</h3>
+  <form method="get" action="/conciliacion" class="linea">
+    <div><label for="lote_resultado">Lote de origen</label>
+    <select name="lote_resultado" id="lote_resultado">
+      <option value="">Todos los lotes</option>
+      {% for origen, codigo in opciones_lotes %}
+      <option value="{{ origen }}:{{ codigo }}" {{ 'selected' if lote_resultado == origen ~ ':' ~ codigo else '' }}>{{ 'PYME' if origen == 'EMPRESA' else 'BANCO' }} · {{ codigo }}</option>
+      {% endfor %}
+    </select></div>
+    <button type="submit">Filtrar por lote</button>
+  </form>
+  <p class="tenue">La operación seleccionada determina los pares y pendientes mostrados. Un par conserva ambos archivos de origen.</p>
+</section>
+<section class="tarjeta">
+  {% if puede_ejecutar %}
+  <form method="post" action="/conciliacion">
+    <button type="submit">Ejecutar conciliacion</button>
+  </form>
+  <p class="tenue">Se usan una sola vez las ultimas recepciones intactas de cada parte: los
+  archivos alterados quedan fuera. Los pendientes se clasifican por tipo de
+  diferencia para el informe.</p>
+  {% else %}
+  <p class="aviso">La última pareja de archivos ya fue conciliada. Para crear una
+    nueva operación, reciba un archivo nuevo e intacto de Empresa o Banco.</p>
+  {% endif %}
+</section>
+
+{% if conciliaciones %}
+<section class="tarjeta">
+  <h3>Operaciones de conciliación guardadas</h3>
+  <p class="tenue">Cada operación conserva sus pares, diferencias, lotes y
+    archivos fuente. Una misma pareja de archivos no se puede conciliar otra vez.</p>
+  <form method="get" action="/conciliacion" class="linea">
+    <input type="hidden" name="lote_resultado" value="{{ lote_resultado }}">
+    <label for="operacion">Operación a consultar</label>
+    <select id="operacion" name="operacion">
+      {% for c in conciliaciones %}
+      <option value="{{ c.id }}" {{ 'selected' if ultima and c.id == ultima.id else '' }}>
+        #{{ c.id }} · {{ c.created_at }} · {{ c.conciliados }}/{{ c.total_empresa }}
+        {% if c.archivo_empresa %} · {{ c.archivo_empresa }}{% endif %}
+        {% if c.archivo_banco %} · {{ c.archivo_banco }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+    <button type="submit">Ver operación</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="tarjeta">
+  <h3>Cargas recibidas y errores</h3>
+  <p class="tenue">Cada recepción conserva su origen, estado de integridad,
+    huella SHA-256 y responsable. Abra la evidencia técnica cuando necesite
+    revisar la ruta completa o la huella original.</p>
+  <form method="get" action="/conciliacion" class="linea filtro-cargas">
+    <input type="hidden" name="lote_resultado" value="{{ lote_resultado }}">
+    {% if ultima %}<input type="hidden" name="operacion" value="{{ ultima.id }}">{% endif %}
+    <label for="filtro">Filtrar cargas</label>
+    <select id="filtro" name="filtro">
+      <option value="todos" {{ 'selected' if filtro == 'todos' else '' }}>Todas</option>
+      <option value="errores" {{ 'selected' if filtro == 'errores' else '' }}>Con errores</option>
+      <option value="alterados" {{ 'selected' if filtro == 'alterados' else '' }}>Alteradas</option>
+      <option value="intactos" {{ 'selected' if filtro == 'intactos' else '' }}>Intactas</option>
+    </select>
+    <button type="submit">Aplicar filtro</button>
+  </form>
+  <div class="tabla-responsive">
+  <table class="tabla-cargas">
+    <tr><th>Origen y estado</th><th>Archivo recibido</th>
+        <th>Integridad</th><th>Verificación</th></tr>
+    {% for r in recepciones %}
+    <tr class="{{ 'fila-ok' if r.estado_integridad == 'intacto' else
+                 ('fila-advertencia' if r.estado_integridad == 'sin_sello'
+                  else 'fila-diferencia') }}">
+      <td>
+        <strong>{{ r.origen }}</strong><br>
+        <span class="etiqueta {{ 'baja' if r.estado_integridad == 'intacto'
+          else ('media' if r.estado_integridad == 'sin_sello' else 'alta') }}">
+          {{ r.estado_integridad }}
+        </span>
+        {% if r.estado_integridad == 'alterado' %}
+        <strong class="marca-alerta">Archivo modificado o con diferencias</strong>
+        {% endif %}
+      </td>
+      <td class="carga-archivo">
+        <strong>{{ r.archivo }}</strong>
+        <small title="{{ r.ruta_reportada or r.archivo }}">Reportado: {{ r.ruta_reportada or r.archivo }}</small>
+      </td>
+      <td class="carga-integridad">
+        <code title="{{ r.sha256 }}">{{ r.sha256 }}</code>
+        <small>{{ r.bytes }} bytes</small>
+      </td>
+      <td class="detalle carga-verificacion">
+        <span>{{ r.detalle or 'Sin observaciones.' }}</span>
+        <small>Responsable: {{ r.subido_por_email or 'sistema' }}</small>
+        <details class="carga-tecnica">
+          <summary>Ver evidencia técnica</summary>
+          <dl>
+            <dt>Ruta almacenada</dt><dd>{{ r.ruta }}</dd>
+            <dt>SHA-256 completo</dt><dd><code>{{ r.sha256 }}</code></dd>
+          </dl>
+        </details>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="tenue">No hay cargas para este filtro.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% if rechazos %}
+  <h4>Cargas rechazadas por formato</h4>
+  <table>
+    <tr><th>Origen</th><th>Archivo / ruta reportada</th><th>Estado</th>
+        <th>SHA-256 / tamaño</th><th>Motivo y responsable</th></tr>
+    {% for r in rechazos %}
+    <tr class="fila-diferencia">
+      <td>{{ r.origen }}</td>
+      <td>{{ r.archivo }}<br><small>{{ r.ruta_reportada }}</small></td>
+      <td><span class="etiqueta alta">rechazado</span></td>
+      <td class="detalle">{{ r.sha256 }}<br>{{ r.bytes }} bytes</td>
+      <td class="detalle">{{ r.motivo }}<br>{{ r.usuario or 'sistema' }} · {{ r.created_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+
+{% if ultima %}
+<section class="tarjeta">
+  <h3>Informe de operación #{{ ultima.id }} ({{ ultima.created_at }})</h3>
+  <p class="tenue">Esta vista corresponde exclusivamente a los archivos
+    usados en esta ejecución.</p>
+  <div class="indicadores">
+    <div class="indicador"><span>{{ ultima.conciliados }}</span>pares cruzados</div>
+    <div class="indicador"><span>{{ ultima.total_empresa }}</span>movimientos empresa</div>
+    <div class="indicador"><span>{{ ultima.total_banco }}</span>movimientos banco</div>
+    <div class="indicador"><span>{{ ultima.porcentaje }} %</span>conciliado</div>
+  </div>
+  {% if por_tipo %}
+  <p><b>Diferencias por tipo:</b>
+    {% for tipo, cantidad in por_tipo.items() %}
+      <span class="etiqueta media">{{ tipo }}: {{ cantidad }}</span>
+    {% endfor %}
+  </p>
+  {% else %}
+  <div class="aviso">Sin diferencias: todos los movimientos cruzaron.</div>
+  {% endif %}
+</section>
+
+<section class="tarjeta">
+  <h3>Pares cruzados ({{ pares|length }})</h3>
+  <form method="get" action="/conciliacion" class="linea">
+    <input type="hidden" name="lote_resultado" value="{{ lote_resultado }}">
+    <input type="hidden" name="operacion" value="{{ ultima.id }}">
+    <input type="hidden" name="tipo_pendiente" value="{{ tipo_pendiente }}">
+    <input type="hidden" name="origen_pendiente" value="{{ origen_pendiente }}">
+    <label for="nivel_cruce">Nivel de cruce</label>
+    <select name="nivel_cruce" id="nivel_cruce">
+      <option value="">Todos los niveles</option>
+      {% for nivel in [1, 2, 3] %}<option value="{{ nivel }}" {{ 'selected' if nivel_cruce == nivel|string else '' }}>Nivel {{ nivel }}</option>{% endfor %}
+    </select>
+    <button type="submit">Filtrar pares</button>
+  </form>
+  <p class="tenue">El criterio de coincidencia explica cómo se relacionaron ambos
+    movimientos. Las fuentes verificadas identifican los archivos y sellos usados.</p>
+  {% if por_tipo %}
+  <div class="aviso fila-diferencia">
+    <strong>Hay diferencias operativas en esta conciliación.</strong>
+    La alerta resume los pendientes y no representa un par cruzado exitoso.
+    Revisa la sección <a href="#diferencias">Diferencias detectadas</a>.
+  </div>
+  {% endif %}
+  <div class="resumen-lotes">
+    {% for origen, etiqueta in [('EMPRESA', 'PYME'), ('BANCO', 'BANCO')] %}
+      {% if lotes.get(origen) %}
+      <span class="etiqueta baja">{{ etiqueta }} · Bloque {{ lotes[origen].indice }}
+        · Lote {{ lotes[origen].lote_codigo }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <table>
+    <tr><th>Fuentes verificadas</th><th>Criterio de coincidencia</th>
+        <th>Movimiento de Empresa</th><th>Movimiento de Banco</th></tr>
+    {% for p in pares %}
+    <tr class="{{ 'fila-aproximada' if p.nivel == 3 else
+                 ('fila-advertencia' if p.nivel == 2 else 'fila-ok') }}">
+      <td>
+        {% if lotes.get('EMPRESA') %}
+        <small>PYME · {{ fuentes['EMPRESA'].archivo }}</small><br>
+        <small>Bloque {{ lotes['EMPRESA'].indice }} · Lote {{ lotes['EMPRESA'].lote_codigo }}</small><br>
+        {% endif %}
+        {% if lotes.get('BANCO') %}
+        <small>BANCO · {{ fuentes['BANCO'].archivo }}</small><br>
+        <small>Bloque {{ lotes['BANCO'].indice }} · Lote {{ lotes['BANCO'].lote_codigo }}</small>
+        {% endif %}
+      </td>
+      <td>
+        <span class="etiqueta {{ 'baja' if p.nivel == 1 else
+          ('media' if p.nivel == 2 else 'alta') }}">Cruce {{ p.nivel }}</span>
+        <small class="leyenda-cruce">{{ ('Referencia exacta (N:1)' if p.movimiento_empresa.monto != p.movimiento_banco.monto else 'Referencia exacta') if p.nivel == 1 else
+          ('Monto y fecha cercana' if p.nivel == 2 else
+           'Descripcion y monto aproximado') }}</small>
+      </td>
+      <td>{{ p.movimiento_empresa.fecha }} · {{ p.movimiento_empresa.descripcion }}
+          · {{ "{:,}".format(p.movimiento_empresa.monto).replace(",", ".") }}
+          ({{ p.movimiento_empresa.referencia or 'sin ref.' }})</td>
+      <td>{{ p.movimiento_banco.fecha }} · {{ p.movimiento_banco.descripcion }}
+          · {{ "{:,}".format(p.movimiento_banco.monto).replace(",", ".") }}
+          ({{ p.movimiento_banco.referencia or 'sin ref.' }})</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="tarjeta" id="diferencias">
+  <h3>Diferencias y pendientes ({{ pendientes|length }})</h3>
+  <form method="get" action="/conciliacion" class="linea">
+    <input type="hidden" name="lote_resultado" value="{{ lote_resultado }}">
+    <input type="hidden" name="operacion" value="{{ ultima.id }}">
+    <input type="hidden" name="nivel_cruce" value="{{ nivel_cruce }}">
+    <div><label for="tipo_pendiente">Tipo de diferencia</label>
+    <select name="tipo_pendiente" id="tipo_pendiente"><option value="">Todas las diferencias</option>
+      {% for tipo in tipos_pendientes %}<option value="{{ tipo }}" {{ 'selected' if tipo_pendiente == tipo else '' }}>{{ tipo|replace('_', ' ') }}</option>{% endfor %}
+    </select></div>
+    <div><label for="origen_pendiente">Origen</label>
+    <select name="origen_pendiente" id="origen_pendiente">
+      <option value="">PYME y Banco</option>
+      <option value="EMPRESA" {{ 'selected' if origen_pendiente == 'EMPRESA' else '' }}>PYME</option>
+      <option value="BANCO" {{ 'selected' if origen_pendiente == 'BANCO' else '' }}>Banco</option>
+    </select></div>
+    <button type="submit">Filtrar diferencias y pendientes</button>
+  </form>
+  {% if por_tipo %}
+  <p class="tenue">Estas filas son las que originan la alerta de diferencias.
+    La ruta permite localizar el archivo original recibido de PYME o Banco.</p>
+  {% endif %}
+  <table>
+    <tr><th>Tipo de diferencia</th><th>Origen y archivo fuente</th>
+        <th>Movimiento</th><th>Motivo</th></tr>
+    {% for d in pendientes %}
+    <tr class="fila-diferencia {{ 'marca-alerta' if d.tipo_diferencia == 'monto_distinto' else '' }}">
+      <td><span class="etiqueta alta">{{ d.tipo_diferencia }}</span></td>
+      <td>
+        <strong>{{ 'PYME' if d.origen == 'EMPRESA' else 'BANCO' }}</strong><br>
+        {% if fuentes.get(d.origen) %}
+        <small>Archivo: {{ fuentes[d.origen].archivo }}</small><br>
+        <small>Ruta: <code>{{ fuentes[d.origen].ruta }}</code></small><br>
+        <small>Lote: {{ fuentes[d.origen].lote_codigo or 'sin lote' }}</small>
+        {% else %}
+        <small>No se encontró la recepción intacta usada.</small>
+        {% endif %}
+      </td>
+      <td>{{ d.movimiento.fecha }} · {{ d.movimiento.descripcion }} ·
+          {{ "{:,}".format(d.movimiento.monto).replace(",", ".") }}</td>
+      <td class="detalle">{{ d.motivo }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}
+<section class="tarjeta"><p class="tenue">Todavia no se ejecuto ninguna
+conciliacion. Primero reciba los archivos en Recepciones.</p></section>
+{% endif %}
+{% endblock %}

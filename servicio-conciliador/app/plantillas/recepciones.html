@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Recepciones</h2>
+<section class="tarjeta">
+  <h3>Recibir archivo</h3>
+  <p class="tenue">Suba el archivo tal como llego (extracto del banco en CSV o
+  XML, archivo de ventas de la empresa en CSV). El sistema calcula su huella
+  y la compara con el sello que el emisor dejo en la cadena: si el archivo fue
+  tocado en el camino, queda marcado como alterado con el detalle.</p>
+  <form method="post" action="/recepciones" enctype="multipart/form-data" class="linea" data-carga-archivo>
+    <div><label>Origen</label>
+      <label class="opcion"><input type="radio" name="origen" value="BANCO" checked> Banco</label>
+      <label class="opcion"><input type="radio" name="origen" value="EMPRESA"> Empresa</label>
+    </div>
+    <div><label>Archivo CSV o XML (máximo 5 MB)</label><input type="file" name="archivo"
+      accept=".csv,.xml,text/csv,application/xml,text/xml" required></div>
+    <div><button type="submit">Recibir y verificar</button></div>
+  </form>
+  <p class="tenue">Sincronice la cadena antes de cargar un archivo recién emitido.
+    El envío se bloquea mientras se verifica el archivo.</p>
+</section>
+
+<section class="tarjeta">
+  <h3>Obtener desde los sistemas conectados</h3>
+  <p class="tenue">Use esta opción para traer el último lote sellado de PyME o
+  el último extracto sellado del Banco. La conexión usa la API interna con
+  token de servicio; al recibirlo se valida nuevamente su SHA-256.</p>
+  <div class="linea">
+    <form method="post" action="/recepciones/obtener" class="enlinea">
+      <input type="hidden" name="origen" value="EMPRESA">
+      <button type="submit">Obtener último lote de PyME</button>
+    </form>
+    <form method="post" action="/recepciones/obtener" class="enlinea">
+      <input type="hidden" name="origen" value="BANCO">
+      <button type="submit">Obtener último extracto del Banco</button>
+    </form>
+  </div>
+  <p class="tenue">Antes de usarlo, emita el lote o extracto en su aplicación
+  de origen y confirme que las tres aplicaciones muestran conexión establecida.</p>
+</section>
+
+<section class="tarjeta">
+  <h3>Historial de recepciones</h3>
+  <table>
+    <tr><th>Fecha</th><th>Origen</th><th>Archivo</th><th>Lote</th>
+        <th>Estado</th><th>Detalle</th><th>Subido por</th><th>Acción</th></tr>
+    {% for r in recepciones %}
+    <tr>
+      <td>{{ r.verificado_en }}</td><td>{{ r.origen }}</td>
+      <td>{{ r.archivo }}</td><td>{{ r.lote_codigo or '' }}</td>
+      <td><span class="etiqueta {{ 'baja' if r.estado_integridad == 'intacto'
+            else ('media' if r.estado_integridad == 'sin_sello'
+            else 'alta') }}">
+          {{ r.estado_integridad }}</span></td>
+      <td class="detalle">{{ r.detalle }}</td>
+      <td>{{ r.subido_por_email or '' }}</td>
+      <td>
+        <form method="post" action="/recepciones/{{ r.id }}/eliminar"
+              onsubmit="return confirm('¿Eliminar esta recepción duplicada y su archivo recibido?');">
+          <button type="submit" class="peligro">Eliminar</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

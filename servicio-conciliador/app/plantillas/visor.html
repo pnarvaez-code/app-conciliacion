@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ servicio }} - visor en vivo</title>
+<link rel="stylesheet" href="/estaticos/estilos.css">
+<style>
+  .visor-shell { min-height: 100vh; background: #f5f7fb; }
+  .visor-topbar { height: 72px; background: #fff; border-bottom: 1px solid #e8ecf3;
+                  display: flex; align-items: center; padding: 0 28px; gap: 28px; }
+  .visor-brand { display: flex; align-items: center; gap: 10px; min-width: 220px;
+                 color: #172b4d; font-size: 18px; font-weight: 700; }
+  .visor-brand-mark { width: 34px; height: 34px; border-radius: 10px;
+                      display: grid; place-items: center; color: #fff;
+                      background: linear-gradient(135deg, #5b4bdb, #8b5cf6);
+                      font-weight: 800; }
+  .visor-toplinks { display: flex; gap: 28px; align-items: center; flex: 1; }
+  .visor-toplinks a { color: #68758a; text-decoration: none; font-size: 14px; }
+  .visor-toplinks a:hover { color: #5b4bdb; }
+  .visor-user { color: #68758a; font-size: 13px; }
+  .visor-main { display: flex; }
+  .visor-sidebar { width: 225px; flex: 0 0 225px; background: #263da8; color: #dce4ff;
+                   padding: 24px 14px; min-height: calc(100vh - 72px); }
+  .visor-sidebar-label { padding: 0 14px 10px; text-transform: uppercase;
+                         font-size: 10px; letter-spacing: .12em; opacity: .7; }
+  .visor-nav { display: grid; gap: 5px; }
+  .visor-nav a { color: #dce4ff; text-decoration: none; border-radius: 8px;
+                 padding: 11px 14px; font-size: 13px; }
+  .visor-nav a:hover, .visor-nav a.activo { background: rgba(255,255,255,.16); color: #fff; }
+  .visor-content { flex: 1; min-width: 0; padding: 28px 32px 42px; }
+  .visor-heading { display: flex; align-items: flex-start; justify-content: space-between;
+                   gap: 20px; margin-bottom: 22px; }
+  .visor-heading h2 { margin: 0 0 6px; font-size: 24px; color: #172b4d; }
+  .visor-heading p { margin: 0; }
+  .visor-live { display: inline-flex; align-items: center; gap: 7px; color: #0b8b68;
+                background: #e8faf4; border-radius: 999px; padding: 7px 12px;
+                font-size: 12px; font-weight: 700; }
+  .visor-live .vivo { margin: 0; }
+  .visor-hero { position: relative; overflow: hidden; border-radius: 16px; padding: 28px 30px;
+                 margin-bottom: 20px; color: #fff; background: linear-gradient(118deg, #102b46, #1d4f79 62%, #396a94);
+                 box-shadow: 0 12px 28px rgba(20, 53, 84, .18); }
+  .visor-hero::after { content: ""; position: absolute; width: 310px; height: 310px; border: 52px solid rgba(123, 196, 231, .13);
+                        border-radius: 50%; right: -106px; top: -178px; }
+  .visor-eyebrow { display: inline-flex; gap: 7px; align-items: center; color: #9fd3ef; font-size: 11px;
+                   letter-spacing: .12em; font-weight: 800; text-transform: uppercase; }
+  .visor-eyebrow i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #4ee1ad; box-shadow: 0 0 0 4px #4ee1ad2b; }
+  .visor-hero h2 { margin: 8px 0 6px; color: #fff; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; }
+  .visor-hero p { max-width: 600px; margin: 0; color: #c8e3f2; font-size: 14px; }
+  .visor-hero-bottom { position: relative; z-index: 1; display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-top: 24px; }
+  .visor-health { display: flex; gap: 18px; flex-wrap: wrap; }
+  .visor-health-item { min-width: 120px; padding-right: 18px; border-right: 1px solid #ffffff33; }
+  .visor-health-item:last-child { border-right: 0; }.visor-health-item span { display: block; color: #abd4e9; font-size: 11px; }
+  .visor-health-item b { display: block; margin-top: 3px; font-size: 21px; }
+  .visor-hero-status { background: #ffffff17; border: 1px solid #ffffff2e; border-radius: 10px; padding: 10px 13px; color: #e5f7ff; font-size: 12px; }
+  .visor-hero-status b { display: block; margin-bottom: 2px; color: #fff; }
+  .visor-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+                margin-bottom: 20px; }
+  .visor-kpi { position: relative; overflow: hidden; border-radius: 12px; color: #fff; padding: 18px; min-height: 118px;
+               box-shadow: 0 5px 15px rgba(32, 54, 120, .08); }
+  .visor-kpi::after { content: ""; position: absolute; width: 74px; height: 74px; right: -19px; bottom: -30px;
+                      border: 13px solid rgba(255,255,255,.14); border-radius: 50%; }
+  .visor-kpi.blue { background: #3156d3; } .visor-kpi.gold { background: #f0a900; }
+  .visor-kpi.green { background: #0ca678; } .visor-kpi.red { background: #e53b35; }
+  .visor-kpi strong { display: block; font-size: 28px; margin: 8px 0 4px; }
+  .visor-kpi span { font-size: 12px; opacity: .9; }
+  .visor-kpi small { display: block; margin-top: 10px; opacity: .85; }
+  .visor-insight { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 13px 16px; border: 1px solid #dce8ef;
+                   border-left: 5px solid #1f6f9d; border-radius: 10px; background: #fff; color: #35536a; font-size: 13px; }
+  .visor-insight-icon { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #e7f4fa; color: #17638f; font-weight: 800; }
+  .visor-guide { margin: 0 0 20px; }
+  .visor-guide > p { margin: 0; color: #5b7184; font-size: 13px; }
+  .visor-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+  .visor-guide-item { padding: 12px 14px; border-radius: 9px; background: #f7f9fc; border: 1px solid #e1e7ef; }
+  .visor-guide-item strong { display: block; margin-bottom: 4px; color: #193b55; font-size: 13px; }
+  .visor-guide-item p { margin: 0; color: #536d80; font-size: 12px; line-height: 1.5; }
+  .visor-guide-action { border-top: 1px solid #e4eaf0; padding-top: 12px; }
+  .control-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0 0 20px; }
+  .control-card { position: relative; overflow: hidden; min-height: 132px; border: 1px solid #dce5ec; border-radius: 12px; padding: 17px 18px; background: #fff; }
+  .control-card::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 4px; background: #52748d; }
+  .control-card.integridad::before { background: #1b9672; }.control-card.cobertura::before { background: #2766b2; }.control-card.trazabilidad::before { background: #d98513; }
+  .control-kicker { display: block; color: #6a8294; font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+  .control-card strong { display: block; margin: 7px 0 5px; color: #193b55; font-size: 16px; }.control-card p { margin: 0; color: #567084; font-size: 12px; line-height: 1.45; }
+  .control-status { display: inline-block; margin-top: 10px; padding: 3px 8px; border-radius: 999px; background: #eef3f6; color: #466479; font-size: 11px; font-weight: 700; }
+  .control-card.integridad .control-status { color: #087154; background: #e5f6ef; }.control-card.cobertura .control-status { color: #145caa; background: #eaf2fd; }.control-card.trazabilidad .control-status { color: #986000; background: #fff3d7; }
+  .visor-panels { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr);
+                  gap: 20px; align-items: start; }
+  .visor-card { background: #fff; border: 1px solid #e8ecf3; border-radius: 10px;
+                padding: 18px; box-shadow: 0 4px 14px rgba(32, 54, 120, .04); }
+  .visor-card h3 { color: #172b4d; margin-bottom: 14px; }
+  .visor-card table { font-size: 13px; }
+  .visor-chart-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+                      gap: 16px; margin: 20px 0; }
+  .visor-chart-card { grid-column: span 4; min-height: 270px; }
+  .visor-chart-card.wide { grid-column: span 8; }
+  .visor-chart-card h3 { display: flex; justify-content: space-between; align-items: center;
+                         font-size: 15px; }
+  .chart-subtitle { color: #8995a8; font-size: 11px; font-weight: 500; }
+  .chart-bars { display: grid; gap: 12px; margin-top: 20px; }
+  .chart-bar-row { display: grid; grid-template-columns: 105px 1fr 34px; gap: 9px;
+                   align-items: center; font-size: 12px; color: #516078; }
+  .chart-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chart-track { height: 12px; border-radius: 99px; background: #edf1f7; overflow: hidden; }
+  .chart-bar { height: 100%; border-radius: inherit; background: #3857d6;
+               transition: width .35s ease; }
+  .chart-value { text-align: right; color: #172b4d; font-weight: 700; }
+  .chart-legend { display: grid; gap: 9px; margin-top: 18px; }
+  .chart-legend-row { display: flex; align-items: center; gap: 8px; color: #516078;
+                      font-size: 12px; }
+  .chart-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
+  .chart-donut-wrap { display: flex; gap: 22px; align-items: center; min-height: 190px; }
+  .chart-donut { width: 142px; height: 142px; border-radius: 50%; position: relative;
+                 background: conic-gradient(#0ca678 0 25%, #f0a900 25% 50%,
+                 #e53b35 50% 75%, #3156d3 75% 100%); flex: 0 0 142px; }
+  .chart-donut::after { content: ""; position: absolute; inset: 30px; background: #fff;
+                        border-radius: 50%; }
+  .chart-donut-center { position: absolute; z-index: 1; inset: 0; display: grid;
+                        place-items: center; color: #172b4d; font-size: 24px; font-weight: 800; }
+  .chart-empty { color: #8995a8; font-size: 13px; padding: 48px 0; text-align: center; }
+  .chart-axis { display: flex; justify-content: space-between; color: #a0a9b8;
+                font-size: 10px; margin: 10px 0 0 114px; }
+  .bloques-vivo { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bloque-vivo { border: 1px solid #dfe5ff; background: #f5f7ff; border-radius: 8px;
+                 padding: 8px 12px; min-width: 130px; font-size: 13px; }
+  .bloque-vivo small { display: block; color: #68758a; }
+  .vivo { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+          background: #20c997; margin-right: 6px; }
+  @media (max-width: 1000px) {
+    .visor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .visor-panels { grid-template-columns: 1fr; }
+    .visor-chart-card, .visor-chart-card.wide { grid-column: span 6; }
+  }
+  @media (max-width: 700px) {
+    .visor-topbar { padding: 0 16px; height: auto; min-height: 64px; }
+    .visor-toplinks { display: none; }
+    .visor-sidebar { width: 58px; flex-basis: 58px; padding: 18px 7px; }
+    .visor-sidebar-label, .visor-nav a span { display: none; }
+    .visor-nav a { text-align: center; padding: 11px 4px; }
+    .visor-content { padding: 20px 14px 32px; }
+    .visor-hero { padding: 22px 19px; }.visor-hero-bottom { align-items: flex-start; flex-direction: column; }
+    .visor-health-item { min-width: 100px; padding-right: 10px; }
+    .visor-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .control-grid { grid-template-columns: 1fr; }
+    .visor-guide-grid { grid-template-columns: 1fr; }
+    .visor-kpi { padding: 13px; }
+    .visor-chart-card, .visor-chart-card.wide { grid-column: span 12; }
+    .chart-donut-wrap { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<nav class="barra">
+  <b>{{ servicio }}</b>
+  <a href="/">Panel</a>
+  <a href="/recepciones">Recepciones</a>
+  <a href="/conciliacion">Conciliacion</a>
+  <a href="/cadena">Cadena</a>
+  <a href="/visor">Visor</a>
+  <a href="/usuarios">Usuarios</a>
+  <a href="/alertas">Alertas{% if alertas_nuevas %} ({{ alertas_nuevas }}){% endif %}</a>
+  <a href="/auditoria">Auditoria</a>
+  <a href="/conexion">Conexion</a>
+  <a class="boton-reporte" href="/reporte">Reporte</a>
+  <a class="boton-reset" href="/reset">Reset</a>
+  <span class="salir"><a href="/salir">Salir ({{ usuario.email }})</a></span>
+</nav>
+<main class="visor-content">
+<section class="visor-hero">
+  <div class="visor-eyebrow"><i></i> Centro de control financiero</div>
+  <h2>Visor ejecutivo de conciliación</h2>
+  <p>Una vista única para explicar integridad criptográfica, progreso de conciliación y diferencias que requieren decisión.</p>
+  <div class="visor-hero-bottom">
+    <div class="visor-health">
+      <div class="visor-health-item"><span>Conciliación</span><b id="hero-avance">0 %</b></div>
+      <div class="visor-health-item"><span>Calidad de cargas</span><b id="hero-calidad">—</b></div>
+      <div class="visor-health-item"><span>Cadena</span><b id="hero-cadena">0 bloques</b></div>
+    </div>
+    <div class="visor-hero-status"><b><span class="vivo"></span>Datos actualizados</b><span id="visor-actualizado">Esperando información…</span></div>
+  </div>
+</section>
+
+<div id="visor-insight" class="visor-insight"><span class="visor-insight-icon">i</span><span>Preparando lectura ejecutiva…</span></div>
+
+<section class="visor-card visor-guide" aria-label="Guía para interpretar el visor">
+  <h3>Cómo interpretar este tablero</h3>
+  <p>Los indicadores se calculan con las cargas y la última conciliación guardada; no son valores estimados.</p>
+  <div class="visor-guide-grid">
+    <article class="visor-guide-item"><strong>Integridad de fuentes</strong><p id="guia-integridad"></p></article>
+    <article class="visor-guide-item"><strong>Cobertura de conciliación</strong><p id="guia-cobertura"></p></article>
+    <article class="visor-guide-item"><strong>Cadena de sellos</strong><p id="guia-cadena"></p></article>
+    <article class="visor-guide-item"><strong>Excepciones operativas</strong><p id="guia-diferencias"></p></article>
+  </div>
+  <p id="guia-accion" class="visor-guide-action"></p>
+</section>
+
+<section class="control-grid" aria-label="Indicadores clave de control">
+  <article class="control-card integridad">
+    <span class="control-kicker">Calidad de datos</span>
+    <strong>Integridad de fuentes</strong>
+    <p id="integridad-fuentes-texto">Verificando archivos recibidos contra sus sellos.</p>
+    <span id="integridad-fuentes-estado" class="control-status">Sin datos</span>
+  </article>
+  <article class="control-card cobertura">
+    <span class="control-kicker">Resultado operativo</span>
+    <strong>Cobertura de conciliación</strong>
+    <p id="cobertura-texto">Pendiente de una conciliación completa.</p>
+    <span id="cobertura-estado" class="control-status">Pendiente</span>
+  </article>
+</section>
+
+<section class="tarjeta">
+  <h3>Estado verificable de los datos</h3>
+  <div id="estadisticas" class="estadisticas-bootstrap"></div>
+  <div class="barra-progreso" role="progressbar" aria-label="Avance de conciliación">
+    <div id="avance-conciliacion" class="barra-progreso-valor"></div>
+  </div>
+  <p id="avance-texto" class="tenue"></p>
+</section>
+
+<div class="visor-grid">
+  <div class="visor-kpi blue"><span>Bloques sellados</span><strong id="kpi-bloques">0</strong><small>evidencia encadenada</small></div>
+  <div class="visor-kpi gold"><span>Movimientos trazables</span><strong id="kpi-movimientos">0</strong><small>provenientes de lotes</small></div>
+  <div class="visor-kpi green"><span>Pares conciliados</span><strong id="kpi-pares">0</strong><small>cruces validados</small></div>
+  <div class="visor-kpi red"><span>Excepciones</span><strong id="kpi-diferencias">0</strong><small>requieren revisión</small></div>
+</div>
+
+<section id="visor-analitica" class="visor-chart-grid" aria-label="Analítica del visor">
+  <div id="grafico-integridad" class="visor-card visor-chart-card">
+    <h3>Integridad de cargas <span class="chart-subtitle">Estado actual</span></h3>
+    <div id="chart-integridad"></div>
+  </div>
+  <div id="grafico-lotes" class="visor-card visor-chart-card wide">
+    <h3>Movimientos por lote <span class="chart-subtitle">Cadena local</span></h3>
+    <div id="chart-lotes"></div>
+  </div>
+  <div id="grafico-origen" class="visor-card visor-chart-card">
+    <h3>Cargas por origen <span class="chart-subtitle">PYME vs Banco</span></h3>
+    <div id="chart-origen"></div>
+  </div>
+  <div id="grafico-niveles" class="visor-card visor-chart-card">
+    <h3>Niveles de cruce <span class="chart-subtitle">Automático</span></h3>
+    <div id="chart-niveles"></div>
+  </div>
+  <div id="grafico-diferencias" class="visor-card visor-chart-card wide">
+    <h3>Diferencias operativas <span class="chart-subtitle">Por tipo</span></h3>
+    <div id="chart-diferencias"></div>
+  </div>
+</section>
+
+<div class="visor-panels">
+<div>
+<section class="visor-card"><h3>Cadena (últimos bloques)</h3>
+  <div id="cadena" class="bloques-vivo"></div>
+  <p id="cadena-aviso" class="tenue"></p>
+</section>
+<section class="visor-card"><h3>Recepciones recientes</h3>
+<table><tbody id="recepciones"></tbody></table>
+</section>
+<section class="visor-card">
+<h3>Errores de carga</h3>
+<table>
+  <thead><tr><th>Origen</th><th>Archivo / ruta</th><th>Estado</th>
+    <th>SHA-256 / tamaño</th><th>Motivo / responsable</th></tr></thead>
+  <tbody id="errores-carga"></tbody>
+</table>
+</section>
+<section class="visor-card">
+  <h3>Conciliacion</h3>
+  <div id="conciliacion"></div>
+  <div id="diferencias-vis" class="visor-diferencias"></div>
+</section>
+</div>
+<div>
+<section class="visor-card">
+  <h3>Resumen de avance</h3>
+  <div id="resumen-bootstrap" class="tenue"></div>
+</section>
+</div>
+</div>
+</main>
+<script>
+"use strict";
+var chartColors = ["#3857d6", "#0ca678", "#f0a900", "#e53b35", "#8b5cf6", "#0e7490"];
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, function (char) {
+    return {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[char];
+  });
+}
+function chartEntries(values) {
+  return Object.keys(values || {}).map(function (key) {
+    return { label: key, value: Number(values[key] || 0) };
+  }).filter(function (item) { return item.value > 0; });
+}
+function pintarBarras(id, values, colors) {
+  var target = document.getElementById(id);
+  var entries = Array.isArray(values) ? values.map(function (item) {
+    return { label: item.label || item.etiqueta || "Sin etiqueta",
+      value: Number(item.value || item.valor || 0) };
+  }).filter(function (item) { return item.value > 0; }) : chartEntries(values);
+  if (!entries.length) {
+    target.innerHTML = '<div class="chart-empty">Sin datos para mostrar todavía</div>';
+    return;
+  }
+  var max = Math.max.apply(null, entries.map(function (item) { return item.value; }));
+  target.innerHTML = '<div class="chart-bars">' + entries.map(function (item, index) {
+    var width = Math.max(4, item.value / max * 100);
+    return '<div class="chart-bar-row"><span class="chart-bar-label" title="' +
+      esc(item.label) + '">' + esc(item.label) + '</span><span class="chart-track"><span ' +
+      'class="chart-bar" style="width:' + width + '%;background:' +
+      (colors[index % colors.length]) + '"></span></span><b class="chart-value">' +
+      item.value + '</b></div>';
+  }).join("") + '</div>';
+}
+function pintarDonut(id, values) {
+  var target = document.getElementById(id);
+  var entries = chartEntries(values);
+  var total = entries.reduce(function (sum, item) { return sum + item.value; }, 0);
+  if (!total) {
+    target.innerHTML = '<div class="chart-empty">Sin cargas registradas</div>';
+    return;
+  }
+  var start = 0;
+  var stops = entries.map(function (item, index) {
+    var end = start + item.value / total * 100;
+    var stop = chartColors[index % chartColors.length] + " " + start + "% " + end + "%";
+    start = end;
+    return stop;
+  }).join(", ");
+  target.innerHTML = '<div class="chart-donut-wrap"><div class="chart-donut" style="' +
+    'background:conic-gradient(' + stops + ')"><div class="chart-donut-center">' +
+    total + '</div></div><div class="chart-legend">' + entries.map(function (item, index) {
+    return '<div class="chart-legend-row"><i class="chart-dot" style="background:' +
+      chartColors[index % chartColors.length] + '"></i><span>' + esc(item.label) +
+      '</span><b>' + item.value + '</b></div>';
+  }).join("") + '</div></div>';
+}
+function mostrarGrafico(id, values) {
+  var hayDatos = Array.isArray(values)
+    ? values.some(function (item) { return Number(item.valor || item.value || 0) > 0; })
+    : chartEntries(values).length > 0;
+  document.getElementById(id).hidden = !hayDatos;
+  return hayDatos;
+}
+function pintar(datos) {
+  var estadisticas = document.getElementById("estadisticas");
+  var s = datos.estadisticas || {};
+  var avanceEjecutivo = Math.max(0, Math.min(100, Number(s.avance || 0)));
+  var operacion = datos.conciliacion;
+  var calidad = s.cargas ? Math.round((s.cargas_intactas || 0) / s.cargas * 100) : 0;
+  document.getElementById("kpi-bloques").textContent = datos.cadena.length;
+  document.getElementById("kpi-movimientos").textContent = s.movimientos_cadena || 0;
+  document.getElementById("kpi-pares").textContent = s.pares || 0;
+  document.getElementById("kpi-diferencias").textContent = s.diferencias || 0;
+  document.getElementById("hero-avance").textContent = avanceEjecutivo + " %";
+  document.getElementById("hero-calidad").textContent =
+    s.cargas ? calidad + " % íntegra" : "Sin cargas";
+  document.getElementById("hero-cadena").textContent = datos.cadena.length + " bloques";
+  document.getElementById("visor-actualizado").textContent =
+    new Date().toLocaleTimeString("es-PY", { timeZone: "America/Asuncion", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " GMT-03:00";
+  var insight = document.getElementById("visor-insight");
+  var textoInsight;
+  if (!s.cargas) {
+    textoInsight = "Aún no hay archivos recibidos. La demostración comienza al sincronizar los sellos y cargar los CSV.";
+  } else if (s.cargas_con_error) {
+    textoInsight = s.cargas_con_error + " carga(s) no superaron la verificación de integridad. Revise SHA-256 y el sello de origen antes de conciliar.";
+  } else if (!datos.conciliacion) {
+    textoInsight = "Las fuentes están íntegras. El siguiente paso es ejecutar la conciliación para obtener el resultado 1:1.";
+  } else if (s.diferencias) {
+    textoInsight = "La conciliación detectó " + s.diferencias + " excepción(es). El tablero conserva la evidencia para su revisión auditable.";
+  } else {
+    textoInsight = "Resultado confiable: todos los movimientos recibidos fueron conciliados sin excepciones.";
+  }
+  insight.lastChild.textContent = textoInsight;
+  var fuentesTexto = (s.cargas_intactas || 0) + " carga(s) íntegra(s) de " +
+    (s.cargas || 0) + " recibida(s).";
+  document.getElementById("integridad-fuentes-texto").textContent = fuentesTexto;
+  document.getElementById("integridad-fuentes-estado").textContent =
+    s.cargas ? (s.cargas_con_error ? "Revisar integridad" : "Hash verificado") : "Sin datos";
+  var hayConciliacionIdeal = operacion && avanceEjecutivo === 100 && !s.diferencias;
+  document.getElementById("cobertura-texto").textContent = hayConciliacionIdeal
+    ? "Resultado verificable: " + s.pares + " pares cruzados sin diferencias."
+    : operacion
+      ? s.pares + " pares de " + operacion.total_empresa + " movimientos PYME y " + operacion.total_banco + " del Banco; quedan resultados por revisar."
+      : "Ejecute una conciliación para medir la cobertura de los movimientos.";
+  document.getElementById("cobertura-estado").textContent = hayConciliacionIdeal
+    ? "Cobertura total · 100 %" : (operacion ? avanceEjecutivo + " % conciliado" : "Pendiente");
+  var tiposDiferencia = Object.keys(datos.diferencias || {});
+  document.getElementById("guia-integridad").textContent = s.cargas
+    ? "Una carga íntegra conserva el mismo SHA-256 que su sello de origen. Hay " +
+      (s.cargas_intactas || 0) + " de " + s.cargas + " verificadas; las alteradas se excluyen de la conciliación."
+    : "Aún no hay archivos para comparar contra el SHA-256 emitido por la fuente.";
+  document.getElementById("guia-cobertura").textContent = operacion
+    ? "Cada par une un movimiento PYME y uno del Banco. Se lograron " + s.pares +
+      " pares; el " + avanceEjecutivo + " % se calcula sobre el mayor total recibido (" +
+      Math.max(operacion.total_empresa, operacion.total_banco) + " movimientos)."
+    : "Se calculará cuando existan una carga íntegra de PYME, una del Banco y una conciliación ejecutada.";
+  document.getElementById("guia-cadena").textContent = datos.cadena.length
+    ? "Hay " + datos.cadena.length + " bloque(s) sellados con " + (s.movimientos_cadena || 0) +
+      " movimiento(s). Cada bloque enlaza su huella con la del bloque anterior para evidenciar cambios."
+    : "Los bloques aparecerán al recibir lotes sellados desde PYME o Banco.";
+  document.getElementById("guia-diferencias").textContent = s.diferencias
+    ? "Se detectaron " + s.diferencias + " movimiento(s) pendientes: " + tiposDiferencia.join(", ") +
+      ". No son pares aprobados y requieren revisión o un ajuste documentado."
+    : "No existen movimientos pendientes en la conciliación visible.";
+  document.getElementById("guia-accion").textContent = s.cargas_con_error
+    ? "Acción recomendada: no concilie el archivo alterado. Solicite una nueva emisión del origen y verifique nuevamente su SHA-256."
+    : s.diferencias
+      ? "Acción recomendada: revise las diferencias por monto o referencia y documente el ajuste antes de reemitir el lote."
+      : operacion
+        ? "Resultado: la operación visible no presenta excepciones pendientes."
+        : "Siguiente paso: reciba ambos archivos íntegros y ejecute la conciliación.";
+  var graficos = datos.graficos || {};
+  var hayAnalitica = [
+    mostrarGrafico("grafico-integridad", graficos.cargas_por_estado),
+    mostrarGrafico("grafico-lotes", graficos.movimientos_por_lote),
+    mostrarGrafico("grafico-origen", graficos.cargas_por_origen),
+    mostrarGrafico("grafico-niveles", graficos.niveles_cruce),
+    mostrarGrafico("grafico-diferencias", graficos.diferencias_por_tipo)
+  ].some(Boolean);
+  document.getElementById("visor-analitica").hidden = !hayAnalitica;
+  pintarDonut("chart-integridad", graficos.cargas_por_estado);
+  pintarBarras("chart-lotes", graficos.movimientos_por_lote || [], chartColors);
+  pintarBarras("chart-origen", graficos.cargas_por_origen, ["#3156d3", "#0ca678"]);
+  pintarBarras("chart-niveles", graficos.niveles_cruce, ["#8b5cf6", "#3857d6", "#0e7490"]);
+  pintarBarras("chart-diferencias", graficos.diferencias_por_tipo,
+    ["#e53b35", "#f0a900", "#8b5cf6", "#0e7490"]);
+  estadisticas.innerHTML = "";
+  [
+    ["Cargas recibidas", s.cargas || 0, "total"],
+    ["Cargas intactas", s.cargas_intactas || 0, "ok"],
+    ["Cargas con error", s.cargas_con_error || 0, "error"],
+    ["Pares cruzados", s.pares || 0, "pares"],
+    ["Diferencias", s.diferencias || 0, "diferencias"]
+  ].forEach(function (item) {
+    var tarjeta = document.createElement("div");
+    tarjeta.className = "estadistica-bootstrap " + item[2];
+    tarjeta.innerHTML = "<strong>" + item[1] + "</strong><span>" +
+      item[0] + "</span>";
+    estadisticas.appendChild(tarjeta);
+  });
+  var avance = avanceEjecutivo;
+  var barra = document.getElementById("avance-conciliacion");
+  barra.style.width = avance + "%";
+  barra.textContent = avance + "%";
+  document.getElementById("avance-texto").textContent =
+    operacion
+      ? "Avance: " + s.pares + " pares de " +
+        operacion.total_empresa + " movimientos PYME y " + operacion.total_banco +
+        " del Banco; cobertura calculada sobre el mayor total."
+      : "Reciba ambos archivos intactos para iniciar la conciliación.";
+  document.getElementById("resumen-bootstrap").textContent =
+    (s.cargas || 0) + " cargas · " + (s.cargas_intactas || 0) +
+    " intactas · " + (s.cargas_con_error || 0) + " con error · " +
+    (s.diferencias || 0) + " diferencias.";
+
+  var cadena = document.getElementById("cadena");
+  cadena.innerHTML = "";
+  datos.cadena.forEach(function (b) {
+    var d = document.createElement("div");
+    d.className = "bloque-vivo";
+    d.innerHTML = "<b>#" + b.indice + " " + b.origen + "</b><small>" + b.lote +
+                  " · " + b.movimientos + " movs</small>";
+    cadena.appendChild(d);
+  });
+  document.getElementById("cadena-aviso").textContent =
+    datos.problemas_cadena.length
+      ? "Problemas en la cadena: " + datos.problemas_cadena.join("; ")
+      : "Cadena verificada. Alertas nuevas: " + datos.alertas_nuevas;
+
+  var cuerpo = document.getElementById("recepciones");
+  cuerpo.innerHTML = "";
+  datos.recepciones.forEach(function (r) {
+    var fila = document.createElement("tr");
+    fila.className = r.estado === "alterado"
+      ? "fila-diferencia" : (r.estado === "sin_sello" ? "fila-advertencia" : "fila-ok");
+    var origen = document.createElement("td");
+    origen.textContent = r.origen;
+    var archivo = document.createElement("td");
+    archivo.textContent = r.archivo;
+    var estado = document.createElement("td");
+    var etiqueta = document.createElement("span");
+    etiqueta.className = "etiqueta " + (r.estado === "intacto"
+      ? "baja" : (r.estado === "sin_sello" ? "media" : "alta"));
+    etiqueta.textContent = r.estado;
+    estado.appendChild(etiqueta);
+    if (r.estado === "alterado") {
+      var marca = document.createElement("strong");
+      marca.className = "marca-alerta";
+      marca.textContent = " Archivo modificado o con diferencias";
+      estado.appendChild(marca);
+    }
+    fila.appendChild(origen);
+    fila.appendChild(archivo);
+    fila.appendChild(estado);
+    cuerpo.appendChild(fila);
+  });
+
+  var errores = document.getElementById("errores-carga");
+  errores.innerHTML = "";
+  datos.errores_carga.forEach(function (e) {
+    var fila = document.createElement("tr");
+    fila.className = "fila-diferencia";
+    [e.origen, e.archivo + " (" + (e.ruta || e.archivo) + ")",
+     e.estado, (e.sha256 || "-") + " / " + e.bytes + " bytes",
+     (e.motivo || "-") + " / " + e.usuario].forEach(function (valor) {
+      var celda = document.createElement("td");
+      celda.textContent = valor;
+      fila.appendChild(celda);
+    });
+    errores.appendChild(fila);
+  });
+
+  var c = document.getElementById("conciliacion");
+  if (operacion) {
+    var diferencias = Object.keys(datos.diferencias).length
+      ? " Diferencias detectadas: " + JSON.stringify(datos.diferencias)
+      : " Sin diferencias.";
+    c.textContent = operacion.conciliados + " par(es) de " +
+      operacion.total_empresa + " movimientos PYME y " + operacion.total_banco +
+      " del Banco (" + avanceEjecutivo + " % de cobertura)." + diferencias;
+  } else {
+    c.textContent = "Todavia no se ejecuto ninguna conciliacion.";
+  }
+  var listaDiferencias = document.getElementById("diferencias-vis");
+  listaDiferencias.innerHTML = "";
+  (datos.diferencias_detalle || []).forEach(function (d) {
+    var alerta = document.createElement("div");
+    alerta.className = "visor-diferencia";
+    var fuente = d.fuente
+      ? "Archivo: " + d.fuente.archivo + " · Ruta: " + d.fuente.ruta
+      : "No se encontró la fuente intacta.";
+    alerta.textContent = d.tipo + " · " + d.origen + " · " +
+      (d.movimiento.descripcion || "sin descripción") + " · " +
+      d.movimiento.monto + " — " + d.motivo + " — " + fuente;
+    listaDiferencias.appendChild(alerta);
+  });
+}
+var ultimaInteraccion = Date.now();
+var refrescoEnCurso = false;
+["pointerdown", "keydown", "scroll", "touchstart"].forEach(function (evento) {
+  document.addEventListener(evento, function () { ultimaInteraccion = Date.now(); }, {passive: true});
+});
+function refrescar() {
+  if (document.hidden || Date.now() - ultimaInteraccion > 90000 || refrescoEnCurso) return;
+  refrescoEnCurso = true;
+  fetch("/visor/estado", {redirect: "manual"}).then(function (r) {
+    if (!r.ok) throw new Error("Sesión no disponible");
+    return r.json();
+  }).then(pintar).catch(function () { })
+    .finally(function () { refrescoEnCurso = false; });
+}
+refrescar();
+setInterval(refrescar, 30000);
+</script>
+<script src="/estaticos/actividad.js?v=20261118"></script>
+</body>
+</html>

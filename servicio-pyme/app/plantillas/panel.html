@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Ventas registradas</h2>
+<form method="get" action="/" class="linea">
+  <div>
+    <label for="filtro-lote">Filtrar resumen y movimientos por lote</label>
+    <select id="filtro-lote" name="lote_activo">
+      <option value="todos" {{ 'selected' if lote_activo == 'todos' else '' }}>Ver todos los lotes</option>
+      {% for lote in lotes_filtro %}
+      <option value="{{ lote.numero }}" {{ 'selected' if lote_activo == lote.numero else '' }}>{{ lote.etiqueta }}</option>
+      {% endfor %}
+      <option value="pendientes" {{ 'selected' if lote_activo == 'pendientes' else '' }}>Pendientes sin lote</option>
+    </select>
+  </div>
+  <button type="submit">Aplicar filtro</button>
+</form>
+<p class="tenue">Resumen de {{ 'todos los movimientos' if lote_activo == 'todos' else ('pendientes sin lote' if lote_activo == 'pendientes' else 'Lote ' ~ lote_activo) }}.</p>
+<div class="indicadores">
+  <div class="indicador"><span>{{ resumen.total }}</span>ventas</div>
+  <div class="indicador"><span>{{ "{:,}".format(resumen.monto_total).replace(",", ".") }}</span>guaranies</div>
+  <div class="indicador"><span>{{ resumen.pendientes }}</span>pendientes de cierre</div>
+  <div class="indicador"><span>{{ resumen.en_lote }}</span>en lotes sellados</div>
+</div>
+
+<section class="tarjeta">
+  <h3>Registrar venta</h3>
+  <form method="post" action="/movimientos" class="linea">
+    <div><label>Fecha</label><input type="date" name="fecha"></div>
+    <div><label>Monto</label><input type="number" name="monto" min="1" required></div>
+    <div><label>Descripcion</label><input type="text" name="descripcion"
+         placeholder="VENTA TARJETA"></div>
+    <div><label>Referencia (opcional)</label><input type="text" name="referencia"
+         placeholder="{{ proxima_referencia }}"></div>
+    <div><button type="submit">Registrar</button></div>
+  </form>
+  <p class="tenue">Las ventas quedan pendientes hasta el cierre del dia, donde se
+  generan el archivo y el sello de la cadena.</p>
+</section>
+
+<section class="tarjeta">
+  <h3>Carga masiva</h3>
+  <p class="tenue">Pegue muchas ventas, una por linea, o cargue un archivo CSV/XML.
+  Formato: <code>fecha;monto;referencia;descripcion</code>. La fecha acepta
+  dd/mm/aaaa o aaaa-mm-dd; la referencia puede quedar vacia.</p>
+  <form method="post" action="/movimientos/importar" enctype="multipart/form-data" data-carga-archivo>
+    <label for="texto">Texto de movimientos</label>
+    <textarea id="texto" name="texto" rows="6"
+      placeholder="01/11/2026;125000;FV-4029;VENTA TARJETA"></textarea>
+    <div class="linea">
+      <div><label for="archivo">Archivo CSV o XML (maximo 5 MB)</label>
+        <input id="archivo" type="file" name="archivo" accept=".csv,.xml,text/csv,application/xml,text/xml"></div>
+      <button type="submit">Importar movimientos</button>
+    </div>
+  </form>
+  <p class="tenue">Use texto o archivo, no ambos. Las referencias repetidas se
+  omiten y cada importacion queda registrada en auditoria. El envío se bloquea
+  mientras se procesa para evitar una carga duplicada.</p>
+</section>
+
+<section class="tarjeta">
+  <h3>Listado</h3>
+  <nav class="linea" aria-label="Filtrar movimientos por lote">
+    <a href="/?lote_activo=todos" class="etiqueta {{ 'sellado' if lote_activo == 'todos' else 'pendiente' }}"
+       {% if lote_activo == 'todos' %}aria-current="page"{% endif %}>Ver todo</a>
+    {% for lote in lotes_filtro %}
+    <a href="/?lote_activo={{ lote.numero }}" class="etiqueta {{ 'sellado' if lote_activo == lote.numero else 'pendiente' }}"
+       {% if lote_activo == lote.numero %}aria-current="page"{% endif %}>
+      {{ lote.etiqueta }}
+    </a>
+    {% endfor %}
+    <a href="/?lote_activo=pendientes" class="etiqueta {{ 'sellado' if lote_activo == 'pendientes' else 'pendiente' }}"
+       {% if lote_activo == 'pendientes' %}aria-current="page"{% endif %}>Pendientes sin lote</a>
+  </nav>
+  <p class="tenue">Filtro: {{ 'Todos los movimientos' if lote_activo == 'todos' else ('Pendientes sin lote' if lote_activo == 'pendientes' else 'Lote ' ~ lote_activo) }}.
+    Mostrando {{ movimientos|length }} movimiento(s).
+    Los movimientos sellados se consultan; las correcciones requieren reemisión.</p>
+  <table>
+    <tr><th>NRO</th><th>Fecha</th><th>Monto</th><th>Referencia</th><th>Descripcion</th>
+        <th>Estado</th><th>Lote</th><th></th></tr>
+    {% for m in movimientos %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ m.fecha }}</td>
+      <td class="numero">{{ "{:,}".format(m.monto).replace(",", ".") }}</td>
+      <td>{{ m.referencia }}</td>
+      <td>{{ m.descripcion }}</td>
+      <td>{% if m.estado == 'pendiente' %}<span class="etiqueta pendiente">pendiente</span>
+          {% else %}<span class="etiqueta sellado">en lote sellado</span>{% endif %}</td>
+      <td>{{ m.lote_etiqueta or 'Sin lote' }}</td>
+      <td>
+        {% if m.estado == 'pendiente' %}
+        <a href="/movimientos/{{ m.id }}/editar">Editar</a>
+        <form method="post" action="/movimientos/{{ m.id }}/eliminar" class="enlinea">
+          <button class="peligro">Eliminar</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8">No hay movimientos en esta selección.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}
