@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ConciliaChain</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="about">Acerca de</string>
+    <string name="pyme_short">Portal PYME</string>
+    <string name="pyme_long">Abrir Portal PYME (Azure App Service)</string>
+    <string name="banco_short">Portal Banco</string>
+    <string name="banco_long">Abrir Portal Banco (Azure App Service)</string>
+    <string name="auditor_short">Portal Auditor</string>
+    <string name="auditor_long">Abrir Portal Auditor (Azure App Service)</string>
+    <string name="portal_disabled">Portal no disponible</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="pyme_portal"
+        android:enabled="true"
+        android:icon="@drawable/ic_store"
+        android:shortcutShortLabel="@string/pyme_short"
+        android:shortcutLongLabel="@string/pyme_long"
+        android:shortcutDisabledMessage="@string/portal_disabled">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="py.edu.columbia.conciliachain"
+            android:targetClass="py.edu.columbia.conciliachain.MainActivity" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="banco_portal"
+        android:enabled="true"
+        android:icon="@drawable/ic_bank"
+        android:shortcutShortLabel="@string/banco_short"
+        android:shortcutLongLabel="@string/banco_long"
+        android:shortcutDisabledMessage="@string/portal_disabled">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="py.edu.columbia.conciliachain"
+            android:targetClass="py.edu.columbia.conciliachain.MainActivity" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="auditor_portal"
+        android:enabled="true"
+        android:icon="@drawable/ic_audit"
+        android:shortcutShortLabel="@string/auditor_short"
+        android:shortcutLongLabel="@string/auditor_long"
+        android:shortcutDisabledMessage="@string/portal_disabled">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="py.edu.columbia.conciliachain"
+            android:targetClass="py.edu.columbia.conciliachain.MainActivity" />
+        <categories android:name="android.intent.category.DEFAULT" />
+    </shortcut>
+</shortcuts>

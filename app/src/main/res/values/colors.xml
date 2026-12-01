@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#0B1F33</color>
+    <color name="azure_blue">#0078D4</color>
+    <color name="azure_dark">#111111</color>
+    <color name="emerald">#0F8A5F</color>
+    <color name="success_green">#107C10</color>
+    <color name="muted">#64748B</color>
+    <color name="white">#FFFFFF</color>
+</resources>

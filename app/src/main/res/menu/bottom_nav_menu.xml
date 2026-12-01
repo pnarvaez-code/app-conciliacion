@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_pyme"
+        android:icon="@drawable/ic_store"
+        android:title="PYME" />
+    <item
+        android:id="@+id/nav_banco"
+        android:icon="@drawable/ic_bank"
+        android:title="Banco" />
+    <item
+        android:id="@+id/nav_auditor"
+        android:icon="@drawable/ic_audit"
+        android:title="Conciliador" />
+</menu>
