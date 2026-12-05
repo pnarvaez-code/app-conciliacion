@@ -3,10 +3,11 @@
 <h2>Recepciones</h2>
 <section class="tarjeta">
   <h3>Recibir archivo</h3>
-  <p class="tenue">Suba el archivo tal como llego (extracto del banco en CSV o
-  XML, archivo de ventas de la empresa en CSV). El sistema calcula su huella
-  y la compara con el sello que el emisor dejo en la cadena: si el archivo fue
-  tocado en el camino, queda marcado como alterado con el detalle.</p>
+  <p class="tenue"><strong>Flujo:</strong> primero emita el lote en PyME y el
+  extracto en Banco; después recupérelos aquí y ejecute la conciliación. Suba
+  el archivo tal como llegó (extracto del banco en CSV o XML, ventas de la
+  empresa en CSV). El sistema calcula SHA-256 y lo compara con el sello del
+  emisor: si cambió durante el proceso, queda marcado como alterado.</p>
   <form method="post" action="/recepciones" enctype="multipart/form-data" class="linea" data-carga-archivo>
     <div><label>Origen</label>
       <label class="opcion"><input type="radio" name="origen" value="BANCO" checked> Banco</label>
@@ -17,7 +18,9 @@
     <div><button type="submit">Recibir y verificar</button></div>
   </form>
   <p class="tenue">Sincronice la cadena antes de cargar un archivo recién emitido.
-    El envío se bloquea mientras se verifica el archivo.</p>
+    Un archivo sellado no se edita: si existe una corrección válida, el emisor
+    debe reemitirlo como una nueva versión. El envío se bloquea mientras se
+    verifica el archivo.</p>
 </section>
 
 <section class="tarjeta">

@@ -29,12 +29,13 @@
     <div><label>Monto</label><input type="number" name="monto" min="1" required></div>
     <div><label>Descripcion</label><input type="text" name="descripcion"
          placeholder="DEPOSITO EFECTIVO"></div>
-    <div><label>Referencia (opcional)</label><input type="text" name="referencia"
-         placeholder="opcional"></div>
+    <div><label>Referencia o ID de depósito (opcional)</label><input type="text" name="referencia"
+         placeholder="DEP-0001"></div>
     <div><button type="submit">Registrar</button></div>
   </form>
   <p class="tenue">Los movimientos quedan pendientes hasta la emision del
-  extracto, donde se generan el archivo y el sello de la cadena.</p>
+  extracto, donde se generan el archivo y el sello de la cadena. Para conciliar
+  efectivo depositado, use aquí el mismo ID de depósito registrado por la PyME.</p>
 </section>
 
 <section class="tarjeta">
@@ -54,7 +55,9 @@
   </form>
   <p class="tenue">Use texto o archivo, no ambos. Las referencias repetidas se
   omiten y cada importacion queda registrada en auditoria. El envío se bloquea
-  mientras se procesa para evitar una carga duplicada.</p>
+  mientras se procesa para evitar una carga duplicada. Una extracción, comisión
+  u otro movimiento sin venta puede emitirse: quedará identificado como pendiente
+  para su revisión en el Conciliador.</p>
 </section>
 
 <section class="tarjeta">

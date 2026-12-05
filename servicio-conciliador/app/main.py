@@ -45,6 +45,14 @@ from app import seguridad  # se importa despues para evitar ciclos en pruebas
 
 _log = logging.getLogger(__name__)
 
+ETIQUETAS_DIFERENCIA = {
+    "en_banco_no_empresa": "Movimiento bancario sin venta asociada",
+    "en_empresa_no_banco": "Venta sin movimiento bancario asociado",
+    "monto_distinto": "Monto distinto",
+    "fuera_de_ventana": "Fecha fuera de la ventana permitida",
+    "referencia_distinta": "Referencia con datos que no coinciden",
+}
+
 
 def _contexto(request, usuario, **extra):
     datos = {"request": request, "usuario": usuario,
@@ -305,6 +313,7 @@ def ver_conciliacion(request: Request):
         opciones_lotes=opciones_lotes, lote_resultado=lote_resultado,
         tipos_pendientes=tipos_pendientes, tipo_pendiente=tipo_pendiente,
         origen_pendiente=origen_pendiente, nivel_cruce=nivel_cruce,
+        etiquetas_diferencia=ETIQUETAS_DIFERENCIA,
         puede_ejecutar=puede_ejecutar))
 
 

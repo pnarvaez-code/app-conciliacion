@@ -20,9 +20,10 @@
   <form method="post" action="/conciliacion">
     <button type="submit">Ejecutar conciliacion</button>
   </form>
-  <p class="tenue">Se usan una sola vez las ultimas recepciones intactas de cada parte: los
-  archivos alterados quedan fuera. Los pendientes se clasifican por tipo de
-  diferencia para el informe.</p>
+  <p class="tenue"><strong>Cómo se cruza:</strong> primero por referencia e importe
+  exactos; después por importe y fecha cercana; por último, cuando falta una
+  referencia, por descripción e importe aproximado. Solo se usan las últimas
+  recepciones intactas; los archivos alterados quedan fuera.</p>
   {% else %}
   <p class="aviso">La última pareja de archivos ya fue conciliada. Para crear una
     nueva operación, reciba un archivo nuevo e intacto de Empresa o Banco.</p>
@@ -143,7 +144,7 @@
   {% if por_tipo %}
   <p><b>Diferencias por tipo:</b>
     {% for tipo, cantidad in por_tipo.items() %}
-      <span class="etiqueta media">{{ tipo }}: {{ cantidad }}</span>
+      <span class="etiqueta media">{{ etiquetas_diferencia[tipo] }}: {{ cantidad }}</span>
     {% endfor %}
   </p>
   {% else %}
@@ -224,7 +225,7 @@
     <input type="hidden" name="nivel_cruce" value="{{ nivel_cruce }}">
     <div><label for="tipo_pendiente">Tipo de diferencia</label>
     <select name="tipo_pendiente" id="tipo_pendiente"><option value="">Todas las diferencias</option>
-      {% for tipo in tipos_pendientes %}<option value="{{ tipo }}" {{ 'selected' if tipo_pendiente == tipo else '' }}>{{ tipo|replace('_', ' ') }}</option>{% endfor %}
+      {% for tipo in tipos_pendientes %}<option value="{{ tipo }}" {{ 'selected' if tipo_pendiente == tipo else '' }}>{{ etiquetas_diferencia[tipo] }}</option>{% endfor %}
     </select></div>
     <div><label for="origen_pendiente">Origen</label>
     <select name="origen_pendiente" id="origen_pendiente">
@@ -243,7 +244,7 @@
         <th>Movimiento</th><th>Motivo</th></tr>
     {% for d in pendientes %}
     <tr class="fila-diferencia {{ 'marca-alerta' if d.tipo_diferencia == 'monto_distinto' else '' }}">
-      <td><span class="etiqueta alta">{{ d.tipo_diferencia }}</span></td>
+      <td><span class="etiqueta alta">{{ etiquetas_diferencia[d.tipo_diferencia] }}</span></td>
       <td>
         <strong>{{ 'PYME' if d.origen == 'EMPRESA' else 'BANCO' }}</strong><br>
         {% if fuentes.get(d.origen) %}

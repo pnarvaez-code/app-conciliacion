@@ -29,12 +29,14 @@
     <div><label>Monto</label><input type="number" name="monto" min="1" required></div>
     <div><label>Descripcion</label><input type="text" name="descripcion"
          placeholder="VENTA TARJETA"></div>
-    <div><label>Referencia (opcional)</label><input type="text" name="referencia"
+    <div><label>Referencia o ID de depósito (opcional)</label><input type="text" name="referencia"
          placeholder="{{ proxima_referencia }}"></div>
     <div><button type="submit">Registrar</button></div>
   </form>
   <p class="tenue">Las ventas quedan pendientes hasta el cierre del dia, donde se
-  generan el archivo y el sello de la cadena.</p>
+  generan el archivo y el sello de la cadena. Para una venta en efectivo que se
+  deposita posteriormente, registre el mismo ID de depósito en esta venta y en
+  el movimiento del Banco: se conciliarán por referencia exacta.</p>
 </section>
 
 <section class="tarjeta">
@@ -54,7 +56,8 @@
   </form>
   <p class="tenue">Use texto o archivo, no ambos. Las referencias repetidas se
   omiten y cada importacion queda registrada en auditoria. El envío se bloquea
-  mientras se procesa para evitar una carga duplicada.</p>
+  mientras se procesa para evitar una carga duplicada. Revise y corrija los
+  movimientos pendientes antes de sellarlos.</p>
 </section>
 
 <section class="tarjeta">
