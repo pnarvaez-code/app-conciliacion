@@ -87,12 +87,16 @@ def main():
     print("Referencia repetida -> aviso controlado")
 
     # El usuario de la sesión no puede dejarse sin acceso a sí mismo.
-    with patch.object(principal, "_exigir_usuario", return_value={"id": 7}), \
-         patch.object(principal.db, "ejecutar") as ejecutar:
-        respuesta = cliente.post("/usuarios/7/estado", data={"activo": "0"})
-    assert respuesta.status_code == 303
+    # (la ruta vigente es /usuarios/{id}/editar; se rechaza antes de tocar la base)
+    administrador = {"id": 7, "rol": "administrador", "email": "admin@example.com"}
+    with patch.object(principal.seguridad, "usuario_actual", return_value=administrador), \
+         patch.object(principal.db, "conectar") as conectar:
+        respuesta = cliente.post("/usuarios/7/editar", data={
+            "nombre": "Admin", "email": "admin@example.com", "clave": "",
+            "rol": "administrador", "activo": "0"})
+    assert respuesta.status_code == 303, respuesta.status_code
     assert "No+puede+desactivar" in respuesta.headers["location"]
-    ejecutar.assert_not_called()
+    conectar.assert_not_called()
     print("Autodesactivacion de usuario -> rechazada")
 
     # La descarga debe usar el respaldo de PostgreSQL si el volumen se perdió.

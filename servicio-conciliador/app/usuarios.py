@@ -6,12 +6,20 @@ from fastapi.responses import RedirectResponse
 from urllib.parse import quote_plus
 from app import db, seguridad
 
+PERFILES = ("administrador", "operador", "consulta")
+
+
 def verificar(request, usuario):
     rol = usuario.get("rol", "consulta")
-    if request.url.path.startswith("/usuarios") or request.url.path in ("/reset", "/auditoria/reset"):
+    ruta = request.url.path
+    if rol not in PERFILES:
+        raise HTTPException(403, "Perfil de usuario no reconocido.")
+    if ruta.startswith("/usuarios") or ruta in ("/reset", "/auditoria/reset"):
         if rol != "administrador":
             raise HTTPException(403, "Se requieren privilegios de administrador.")
-    elif request.method not in ("GET", "HEAD") and request.url.path != "/sesion/actividad":
+    elif ruta != "/sesion/actividad" and (
+            request.method not in ("GET", "HEAD") or ruta.endswith("/editar")):
+        # Escrituras y formularios de edicion: solo administrador u operador.
         if rol not in ("administrador", "operador"):
             raise HTTPException(403, "Su perfil solo permite consultar.")
 
@@ -51,10 +59,12 @@ def instalar(app, plantillas, exigir, contexto):
         actor = exigir(request)
         verificar(request, actor)
         try:
-            if rol not in ("administrador", "operador", "consulta") or not nombre.strip() or "@" not in email:
+            if rol not in PERFILES or not nombre.strip() or "@" not in email:
                 raise ValueError("Revise nombre, correo y perfil.")
             if (not usuario_id or clave) and not 8 <= len(clave.encode()) <= 72:
                 raise ValueError("La clave debe tener entre 8 y 72 bytes.")
+            if usuario_id and actor["id"] == usuario_id and (not activo or rol != "administrador"):
+                raise ValueError("No puede desactivar su cuenta ni quitarse administración.")
             with db.conectar() as conexion:
                 with conexion.cursor() as c:
                     c.execute("SELECT pg_advisory_xact_lock(781240)")
