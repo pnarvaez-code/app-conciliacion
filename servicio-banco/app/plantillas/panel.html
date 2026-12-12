@@ -22,6 +22,7 @@
   <div class="indicador"><span>{{ resumen.en_lote }}</span>en extractos sellados</div>
 </div>
 
+{% if usuario.rol != 'consulta' %}
 <section class="tarjeta">
   <h3>Registrar movimiento</h3>
   <form method="post" action="/movimientos" class="linea">
@@ -59,6 +60,7 @@
   u otro movimiento sin venta puede emitirse: quedará identificado como pendiente
   para su revisión en el Conciliador.</p>
 </section>
+{% endif %}
 
 <section class="tarjeta">
   <h3>Listado</h3>
@@ -91,7 +93,7 @@
           {% else %}<span class="etiqueta sellado">en extracto sellado</span>{% endif %}</td>
       <td>{{ m.lote_etiqueta or 'Sin lote' }}</td>
       <td>
-        {% if m.estado == 'pendiente' %}
+        {% if m.estado == 'pendiente' and usuario.rol != 'consulta' %}
         <a href="/movimientos/{{ m.id }}/editar">Editar</a>
         <form method="post" action="/movimientos/{{ m.id }}/eliminar" class="enlinea">
           <button class="peligro">Eliminar</button>

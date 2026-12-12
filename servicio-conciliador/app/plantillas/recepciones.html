@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block contenido %}
 <h2>Recepciones</h2>
+{% if usuario.rol != 'consulta' %}
 <section class="tarjeta">
   <h3>Recibir archivo</h3>
   <p class="tenue"><strong>Flujo:</strong> primero emita el lote en PyME y el
@@ -41,6 +42,7 @@
   <p class="tenue">Antes de usarlo, emita el lote o extracto en su aplicación
   de origen y confirme que las tres aplicaciones muestran conexión establecida.</p>
 </section>
+{% endif %}
 
 <section class="tarjeta">
   <h3>Historial de recepciones</h3>
@@ -58,10 +60,12 @@
       <td class="detalle">{{ r.detalle }}</td>
       <td>{{ r.subido_por_email or '' }}</td>
       <td>
+        {% if usuario.rol != 'consulta' %}
         <form method="post" action="/recepciones/{{ r.id }}/eliminar"
               onsubmit="return confirm('¿Eliminar esta recepción duplicada y su archivo recibido?');">
           <button type="submit" class="peligro">Eliminar</button>
         </form>
+        {% endif %}
       </td>
     </tr>
     {% endfor %}

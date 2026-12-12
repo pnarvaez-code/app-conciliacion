@@ -17,12 +17,12 @@
         {% if a.tipo == 'diferencia' %}
         <a class="secundario" href="/conciliacion#diferencias">Ver diferencias</a>
         {% endif %}
-        {% if a.estado == 'nueva' %}
+        {% if a.estado == 'nueva' and usuario.rol != 'consulta' %}
         <form method="post" action="/alertas/{{ a.id }}/estado" class="enlinea">
           <input type="hidden" name="estado" value="leida">
           <button class="secundario">Marcar leida</button>
         </form>
-        {% elif a.estado == 'leida' %}
+        {% elif a.estado == 'leida' and usuario.rol != 'consulta' %}
         <form method="post" action="/alertas/{{ a.id }}/estado" class="enlinea">
           <input type="hidden" name="estado" value="resuelta">
           <button class="secundario">Resolver</button>
